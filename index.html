@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APGB Account Lookup</title>
+  <style>
+    :root {
+      --primary: #007bff;
+      --primary-dark: #0056b3;
+      --accent: #28a745;
+      --accent-dark: #1e7e34;
+      --text-dark: #333;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(135deg, #004e92, #4286f4);
+      background-attachment: fixed;
+      color: var(--text-dark);
+    }
+
+    .header {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      width: 100%;
+      text-align: center;
+      padding: 15px 10px;
+      font-size: 20px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 100;
+    }
+
+    .container {
+      background: #ffffffee;
+      margin-top: 90px;
+      padding: 25px 20px 30px 20px;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      width: 92%;
+      max-width: 480px;
+      text-align: center;
+      transition: all 0.3s ease-in-out;
+    }
+
+    input {
+      padding: 12px;
+      font-size: 16px;
+      margin-top: 8px;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 8px rgba(0,123,255,0.4);
+    }
+
+    button {
+      padding: 12px;
+      font-size: 16px;
+      width: 100%;
+      margin-top: 10px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .result {
+      margin-top: 25px;
+      padding: 15px;
+      border-radius: 10px;
+      background-color: #fefefe;
+      text-align: left;
+      border-left: 5px solid var(--primary);
+      box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+      overflow-x: auto;
+    }
+
+    .not-found {
+      color: #d9534f;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .cif-link {
+      color: var(--primary);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .cif-link:hover {
+      color: var(--primary-dark);
+    }
+
+    ul {
+      margin-top: 10px;
+      padding-left: 20px;
+    }
+
+    li {
+      line-height: 1.6;
+    }
+
+    .back-btn {
+      margin-top: 15px;
+      background-color: var(--accent);
+    }
+
+    .back-btn:hover {
+      background-color: var(--accent-dark);
+    }
+
+    footer {
+      margin-top: auto;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      text-align: center;
+      width: 100%;
+      padding: 10px 5px;
+      font-size: 14px;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      box-shadow: 0 -2px 5px rgba(0,0,0,0.2);
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px 15px;
+        border-radius: 16px;
+      }
+      input, button {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">APGB Account Lookup</div>
+
+  <div class="container">
+    <p style="color:#444; margin-bottom:10px;">Enter Old or New Account Number</p>
+    <input type="text" id="searchInput" placeholder="🔍 Enter Account Number" />
+    <button onclick="lookupAccount()">Search</button>
+
+    <div id="result" class="result"></div>
+  </div>
+
+  <footer>Developed by <strong>BAMMIDI KRISHNA RAO</strong></footer>
+
+  <script>
+    const csvUrl =
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vRxDTpDdL6RdPQ7oy-7ffCo4_PAduiUnDwVIN_nzrZmeMslBdyEw5IvxRiA10qPTN3_zvOWcacrqUEf/pub?gid=599599339&single=true&output=csv";
+    let data = [];
+    let lastFound = null;
+
+    fetch(csvUrl)
+      .then((response) => response.text())
+      .then((csvText) => {
+        const rows = csvText.trim().split("\n").map((row) => row.split(","));
+        data = rows.slice(1).map((row) => ({
+          oldAcc: row[0].trim(),
+          cif: row[2].trim(),
+          newAcc: row[3].trim(),
+          name: row[4].trim(),
+        }));
+      });
+
+    function lookupAccount() {
+      const query = document.getElementById("searchInput").value.trim();
+      const resultDiv = document.getElementById("result");
+      if (!query) {
+        resultDiv.innerHTML =
+          "<p class='not-found'>⚠️ Please enter an account number.</p>";
+        return;
+      }
+
+      const found = data.find(
+        (item) => item.oldAcc === query || item.newAcc === query
+      );
+
+      if (found) {
+        lastFound = found;
+        resultDiv.innerHTML = `
+          <p><strong>Customer Name:</strong> ${found.name}</p>
+          <p><strong>Old Account No:</strong> ${found.oldAcc}</p>
+          <p><strong>CIF Number:</strong> 
+            <span class="cif-link" onclick="showAccountsByCIF('${found.cif}')">${found.cif}</span>
+          </p>
+          <p><strong>New Account No:</strong> ${found.newAcc}</p>
+        `;
+      } else {
+        resultDiv.innerHTML =
+          "<p class='not-found'>❌ No record found.</p>";
+      }
+    }
+
+    function showAccountsByCIF(cif) {
+      const accounts = data.filter((item) => item.cif === cif);
+      let listHTML = `<h4>Accounts under CIF ${cif}</h4><ul>`;
+      accounts.forEach((acc) => {
+        listHTML += `<li><strong>${acc.name}</strong> — ${acc.newAcc}</li>`;
+      });
+      listHTML += `</ul>
+        <button class="back-btn" onclick="goBack()">⬅ Back</button>`;
+      document.getElementById("result").innerHTML = listHTML;
+    }
+
+    function goBack() {
+      if (!lastFound) return;
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = `
+        <p><strong>Customer Name:</strong> ${lastFound.name}</p>
+        <p><strong>Old Account No:</strong> ${lastFound.oldAcc}</p>
+        <p><strong>CIF Number:</strong> 
+          <span class="cif-link" onclick="showAccountsByCIF('${lastFound.cif}')">${lastFound.cif}</span>
+        </p>
+        <p><strong>New Account No:</strong> ${lastFound.newAcc}</p>
+      `;
+    }
+  </script>
+</body>
+</html>
